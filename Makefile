@@ -12,3 +12,4 @@ test:
 	cd backend && ../.venv/bin/python -m pytest
 
 .PHONY: install backend frontend test
+
