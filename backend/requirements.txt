@@ -6,3 +6,6 @@ langchain-openai
 pytest
 httpx
 google-genai
+
+python-multipart
+python-dotenv

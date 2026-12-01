@@ -1,9 +1,10 @@
 import io     # in-memory file: lets us build a WAV without touching the disk
+import os     # file name helper for the upload
 import sys    # gives access to command-line arguments (sys.argv)
 import wave   # standard library module to write .wav files
 
+import httpx  # HTTP client used to call the FastAPI backend
 import sounddevice as sd  # talks to the microphone (via PortAudio)
-
 
 class AudioRecorder:
     """Records from the default microphone and returns WAV bytes."""
@@ -63,3 +64,32 @@ if __name__ == "__main__":
     print(f"Saved {out}")
 
     # STEP 2: Call Fast-API
+    # Send the saved .wav as a multipart upload; the field name "audio" must match the
+    # `audio` parameter of POST /transcribe in fast_api.py.
+
+    API_URL = "http://localhost:8000/transcribe"  # start the backend first (see README)
+
+    with open(out, "rb") as f:
+        resp = httpx.post(
+            API_URL,
+            files={"audio": (os.path.basename(out), f, "audio/wav")},
+            timeout=60,  # Gemini can take a while on longer clips
+        )
+    if resp.status_code == 200:
+        print(resp.json()["summary"])
+    else:
+        print(f"ERROR {resp.status_code}: {resp.json().get('detail', resp.text)}")
+
+
+    API_URL = "http://localhost:8000/transcribe_formatted"  # start the backend first (see README)
+
+    with open(out, "rb") as f:
+        resp = httpx.post(
+            API_URL,
+            files={"audio": (os.path.basename(out), f, "audio/wav")},
+            timeout=60,  # Gemini can take a while on longer clips
+        )
+    if resp.status_code == 200:
+        print(resp.json())
+    else:
+        print(f"ERROR {resp.status_code}: {resp.json().get('detail', resp.text)}")

@@ -6,7 +6,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from .prompts import TRANSCRIBE_SPEECH_INSTRUCTION
+from .prompts import TRANSCRIBE_FORMATTED_INSTRUCTION, TRANSCRIBE_SPEECH_INSTRUCTION
+from .schema import FormattedSummaryResponse
 
 
 load_dotenv()  # reads LLM_API_KEY_GEMINI and LLM_MODEL from .env
@@ -37,6 +38,24 @@ def process_audio(audio: bytes, mime_type: str = "audio/wav", instruction: str =
         return response.text or None
     except Exception as e:
         print(f"ERROR: Gemini audio call failed: {e}")
+        return None
+
+def process_audio_formatted(audio: bytes, mime_type: str = "audio/wav", instruction: str = TRANSCRIBE_FORMATTED_INSTRUCTION) -> FormattedSummaryResponse | None:
+    """Sends audio + instruction to Gemini constrained to FormattedSummaryResponse. Returns None on failure."""
+    client = get_client()  # raises RuntimeError if config is missing
+    try:
+        response = client.models.generate_content(
+            model=os.getenv("LLM_MODEL"),
+            contents=[types.Part.from_bytes(data=audio, mime_type=mime_type), instruction],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=FormattedSummaryResponse,
+            ),
+        )
+        # .parsed is the validated Pydantic object (None if the output didn't match).
+        return response.parsed if isinstance(response.parsed, FormattedSummaryResponse) else None
+    except Exception as e:
+        print(f"ERROR: Gemini formatted audio call failed: {e}")
         return None
 
 
