@@ -3,11 +3,11 @@
 FastAPI backend (Gemini), Streamlit frontend.
 
 ```
-backend/app/fast_api.py             API routes (/health, /summaries, /transcribe)
+backend/app/fast_api.py             API routes (/health, /summaries, /transcribe, /transcribe_formatted)
 backend/llm/text_summarise/         Gemini text summarisation (service, prompts, schema)
 backend/llm/speech_to_text/         Gemini audio transcription (service, prompts, schema)
 backend/tests/                      pytest
-frontend/app.py                     Streamlit UI (calls the API over HTTP)
+frontend/app.py                     Streamlit UI: record mic audio, show formatted result (calls the API over HTTP)
 frontend/cli/record.py              Record mic audio to a WAV file (command line)
 ```
 
@@ -26,7 +26,6 @@ uvicorn app.fast_api:app --reload     # http://localhost:8000/docs
 ```
 - From the repo root instead: `uvicorn app.fast_api:app --app-dir backend --reload`
 - Different port: add `--port 8001`
-- With make: `make install` then `make backend`
 
 The server starts even if `.env` is missing; `/summaries` and `/transcribe` return 503 until the keys are set.
 
@@ -35,7 +34,19 @@ The server starts even if `.env` is missing; `/summaries` and `/transcribe` retu
 curl http://localhost:8000/health
 curl -X POST http://localhost:8000/summaries -H "Content-Type: application/json" -d '{"text": "Long text to summarise"}'
 curl -X POST http://localhost:8000/transcribe -F "audio=@audio/note.wav"
+curl -X POST http://localhost:8000/transcribe_formatted -F "audio=@audio/note.wav"
 ```
+
+## Run the frontend (Streamlit)
+Start the backend first, then in a second terminal (from the repo root):
+```
+source .venv/bin/activate
+pip install -r frontend/requirements.txt    # first time only
+streamlit run frontend/app.py               # http://localhost:8501
+```
+- Record a note with the mic widget, click **Transcribe**; shows summary, name and place.
+- Backend on another host/port: `API_URL=http://localhost:8001 streamlit run frontend/app.py`
+- Allow microphone access for `localhost` in the browser when prompted.
 
 ## Record audio from the command line
 ```
@@ -44,12 +55,6 @@ mkdir -p audio
 .venv/bin/python frontend/cli/record.py 5 audio/note.wav    # 5 seconds
 ```
 On macOS, allow the terminal under System Settings > Privacy & Security > Microphone.
-
-## Other commands
-```
-make frontend             # http://localhost:8501
-make test
-```
 
 ## Later (add when needed)
 - **Split code up:** once `fast_api.py` grows, move routes to `api/`, models to `schemas/`.
